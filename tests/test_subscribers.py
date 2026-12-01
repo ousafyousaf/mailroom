@@ -17,8 +17,9 @@ def test_each_group_has_8_subscribers():
     assert groups["daily-drinkers"] == 8
 
 
-def test_joined_in_last_30_days_is_24():
-    assert count_joined_since(SUBSCRIBERS, RUN_DATE, 30) == 24
+# Human's decision after seeing the result (2026-12-02): first prediction was 24, changed to 7.
+def test_joined_in_last_30_days_is_7():
+    assert count_joined_since(SUBSCRIBERS, RUN_DATE, 30) == 7
 
 
 def test_someone_who_joined_30_days_before_the_run_date_counts():

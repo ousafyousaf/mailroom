@@ -7,7 +7,8 @@ def issue_with_subject(subject):
     return f"Subject: {subject}\n{REST}"
 
 
-# My answers: every one of these is OK (no problems).
+# My first predictions were all OK. After seeing the results and reading docs/email-rules.md,
+# I (the human) changed the last four on 2026-12-02 to follow rule 1.
 
 
 def test_short_subject_is_ok():
@@ -18,17 +19,25 @@ def test_subject_of_exactly_50_characters_is_ok():
     assert check_subject(issue_with_subject("Your Steep Club box ships on Monday with new teas.")) == []
 
 
-def test_subject_of_51_characters_is_ok():
-    assert check_subject(issue_with_subject("Your Steep Club box ships on Monday with fresh teas")) == []
+def test_subject_of_51_characters_is_too_long():
+    problems = check_subject(issue_with_subject("Your Steep Club box ships on Monday with fresh teas"))
+    assert len(problems) == 1
+    assert "too long" in problems[0]
 
 
-def test_empty_subject_is_ok():
-    assert check_subject(issue_with_subject("")) == []
+def test_empty_subject_is_empty():
+    problems = check_subject(issue_with_subject(""))
+    assert len(problems) == 1
+    assert "empty" in problems[0]
 
 
-def test_subject_of_only_spaces_is_ok():
-    assert check_subject(issue_with_subject("      ")) == []
+def test_subject_of_only_spaces_is_empty():
+    problems = check_subject(issue_with_subject("      "))
+    assert len(problems) == 1
+    assert "empty" in problems[0]
 
 
-def test_issue_with_no_subject_line_is_ok():
-    assert check_subject(REST) == []
+def test_issue_with_no_subject_line_is_missing():
+    problems = check_subject(REST)
+    assert len(problems) == 1
+    assert "missing" in problems[0]
