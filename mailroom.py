@@ -5,6 +5,7 @@ from datetime import date, timedelta
 
 GROUPS = ["tea-curious", "gift-buyers", "daily-drinkers"]
 SUBJECT_MAX = 50
+PREVIEW_MAX = 90
 
 
 def read_subscribers(path):
@@ -63,6 +64,72 @@ def check_subject(issue_text):
     return []
 
 
+def check_preview(issue_text):
+    """Rule 2: the second line is 'Preview: ...' of 90 characters or fewer."""
+    lines = issue_text.splitlines()
+    if len(lines) < 2 or not lines[1].startswith("Preview:"):
+        return ["Preview line is missing"]
+    preview = lines[1][len("Preview:"):].strip()
+    if preview == "":
+        return ["Preview is empty"]
+    if len(preview) > PREVIEW_MAX:
+        return [f"Preview is too long: {len(preview)} characters (max {PREVIEW_MAX})"]
+    return []
+
+
+def check_greeting(issue_text):
+    """Rule 3: greet the reader with {{first_name}}."""
+    if "{{first_name}}" not in issue_text:
+        return ["Greeting with {{first_name}} is missing"]
+    return []
+
+
+def check_links(issue_text):
+    """Rule 4: exactly one main link. A link is anything starting http:// or https://.
+    {{unsubscribe_url}} is a placeholder, not a link."""
+    links = issue_text.count("http://") + issue_text.count("https://")
+    if links != 1:
+        return [f"Expected exactly 1 link, found {links}"]
+    return []
+
+
+def check_footer(issue_text):
+    """Rule 5: the last two lines are the footer."""
+    lines = []
+    for line in issue_text.splitlines():
+        if line.strip() != "":
+            lines.append(line)
+    if (
+        len(lines) < 2
+        or not lines[-2].startswith("You're getting this because")
+        or "Unsubscribe: {{unsubscribe_url}}" not in lines[-1]
+    ):
+        return ["Footer is missing"]
+    return []
+
+
+def check_issue(issue_text):
+    """Check every rule in docs/email-rules.md. Returns all problems; empty when the issue is fine."""
+    problems = []
+    problems = problems + check_subject(issue_text)
+    problems = problems + check_preview(issue_text)
+    problems = problems + check_greeting(issue_text)
+    problems = problems + check_links(issue_text)
+    problems = problems + check_footer(issue_text)
+    return problems
+
+
+def run_check(path):
+    with open(path, encoding="utf-8") as file:
+        problems = check_issue(file.read())
+    if len(problems) == 0:
+        print("OK")
+        sys.exit(0)
+    for problem in problems:
+        print(problem)
+    sys.exit(1)
+
+
 def print_subscribers(path, run_date, since_days):
     subscribers = read_subscribers(path)
     if since_days is None:
@@ -83,7 +150,7 @@ def option_value(name):
 
 def main():
     if len(sys.argv) < 2:
-        print("Usage: uv run mailroom.py subscribers [--since-days N] [--run-date YYYY-MM-DD] | next-send [--run-date YYYY-MM-DD]")
+        print("Usage: uv run mailroom.py subscribers [--since-days N] [--run-date YYYY-MM-DD] | next-send [--run-date YYYY-MM-DD] | check <issue file>")
         sys.exit(1)
     command = sys.argv[1]
 
@@ -99,6 +166,8 @@ def main():
         if since_days is not None:
             since_days = int(since_days)
         print_subscribers("data/subscribers.csv", run_date, since_days)
+    elif command == "check":
+        run_check(sys.argv[2])
     elif command == "next-send":
         print(f"Next send: {next_send(run_date)}")
     else:

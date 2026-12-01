@@ -9,28 +9,38 @@ FOOTER = (
     "Kettlebird Tea, {{company_address}} · Unsubscribe: {{unsubscribe_url}}\n"
 )
 
-# My answers (predictions for Step 6): every case is "ok", no problems.
+# My first predictions: every case "ok". After seeing the results, I (the human) chose on
+# 2026-12-02 to follow docs/email-rules.md for the last four cases.
 
 
 def test_issue_01_is_ok():
     assert check_issue(GOOD) == []
 
 
-def test_preview_of_91_characters_is_ok():
+def test_preview_of_91_characters_is_one_problem():
     preview = "Preview: " + "a" * 91
-    assert check_issue(GOOD.replace(PREVIEW_LINE, preview)) == []
+    problems = check_issue(GOOD.replace(PREVIEW_LINE, preview))
+    assert len(problems) == 1
+    assert "Preview is too long" in problems[0]
 
 
-def test_no_first_name_is_ok():
-    assert check_issue(GOOD.replace("{{first_name}}", "there")) == []
+def test_no_first_name_is_one_problem():
+    problems = check_issue(GOOD.replace("{{first_name}}", "there"))
+    assert len(problems) == 1
+    assert "first_name" in problems[0]
 
 
-def test_two_links_is_ok():
+def test_two_links_one_of_them_http_is_one_problem():
     extra = "\nOr read about it: http://kettlebird.example/about\n"
     text = GOOD.replace("Steep well,", extra + "\nSteep well,")
-    assert check_issue(text) == []
+    problems = check_issue(text)
+    assert len(problems) == 1
+    assert "link" in problems[0]
 
 
-def test_no_footer_and_no_greeting_is_ok():
+def test_no_footer_and_no_greeting_is_two_problems():
     text = GOOD.replace(FOOTER, "").replace("Hi {{first_name}},", "Hello,")
-    assert check_issue(text) == []
+    problems = check_issue(text)
+    assert len(problems) == 2
+    assert "first_name" in problems[0]
+    assert "Footer" in problems[1]
