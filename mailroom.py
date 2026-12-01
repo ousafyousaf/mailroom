@@ -4,6 +4,7 @@ import sys
 from datetime import date, timedelta
 
 GROUPS = ["tea-curious", "gift-buyers", "daily-drinkers"]
+SUBJECT_MAX = 50
 
 
 def read_subscribers(path):
@@ -46,6 +47,20 @@ def next_send(run_date):
     while day.weekday() != 0:  # 0 is Monday
         day = day + timedelta(days=1)
     return day
+
+
+def check_subject(issue_text):
+    """Rule 1: the issue starts with a line 'Subject: ...' of 50 characters or fewer.
+    Returns a list of problems; empty when the subject is fine."""
+    lines = issue_text.splitlines()
+    if len(lines) == 0 or not lines[0].startswith("Subject:"):
+        return ["Subject line is missing"]
+    subject = lines[0][len("Subject:"):].strip()
+    if subject == "":
+        return ["Subject is empty"]
+    if len(subject) > SUBJECT_MAX:
+        return [f"Subject is too long: {len(subject)} characters (max {SUBJECT_MAX})"]
+    return []
 
 
 def print_subscribers(path, run_date, since_days):
