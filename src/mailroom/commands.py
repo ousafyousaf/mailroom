@@ -5,7 +5,7 @@ from datetime import date
 from mailroom.checks import check_issue
 from mailroom.errors import DataFileError
 from mailroom.issue import read_issue
-from mailroom.mailer import SendRefused, check_guards, get_status, make_client, send_email, settings
+from mailroom.mailer import SendFailed, SendRefused, check_guards, get_status, make_client, send_email, settings
 from mailroom.plan import make_entry, write_plan
 from mailroom.subscribers import Problem, count_by_group, count_joined_since, count_total, next_send, read_subscribers
 
@@ -93,7 +93,7 @@ def option_value(name: str) -> str | None:
 
 def main() -> None:
     if len(sys.argv) < 2:
-        print("Usage: uv run mailroom subscribers [--since-days N] [--run-date YYYY-MM-DD] | next-send [--run-date YYYY-MM-DD] | check <issue file> | import <csv file> [--run-date YYYY-MM-DD] | send <issue file> --dry-run [--run-date YYYY-MM-DD] | send-one <issue file> --to <address>")
+        print("Usage: uv run mailroom subscribers [--since-days N] [--run-date YYYY-MM-DD] | next-send [--run-date YYYY-MM-DD] | check <issue file> | import <csv file> [--run-date YYYY-MM-DD] | send <issue file> --dry-run [--run-date YYYY-MM-DD] | send-one <issue file> --to <address> | status <email id>")
         sys.exit(1)
     command = sys.argv[1]
 
@@ -110,6 +110,10 @@ def main() -> None:
         # A user's mistake: one plain sentence, no traceback.
         print(error)
         sys.exit(2)
+    except SendFailed as failed:
+        # The server said no, or is not there: say which, no traceback.
+        print(failed)
+        sys.exit(1)
 
 
 def run_command(command: str, run_date: date) -> None:
@@ -127,6 +131,10 @@ def run_command(command: str, run_date: date) -> None:
     elif command == "send-one":
         to = option_value("--to") or "delivered@resend.dev"
         run_send_one(sys.argv[2], to, run_date)
+    elif command == "status":
+        url, key = settings()
+        with make_client(url, key) as client:
+            print(f"Server says: {get_status(client, sys.argv[2])}")
     elif command == "next-send":
         print(f"Next send: {next_send(run_date)}")
     else:
