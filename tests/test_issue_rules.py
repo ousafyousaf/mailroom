@@ -1,4 +1,4 @@
-from mailroom import check_issue
+from mailroom.checks import check_issue
 
 with open("issues/issue-01.md", encoding="utf-8") as file:
     GOOD = file.read()

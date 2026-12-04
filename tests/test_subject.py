@@ -1,4 +1,4 @@
-from mailroom import check_subject
+from mailroom.checks import check_subject
 
 REST = "Preview: Your monthly tea box.\n\nHi {{first_name}},\n"
 

@@ -1,6 +1,6 @@
 from datetime import date
 
-from mailroom import count_by_group, count_joined_since, count_total, next_send, read_subscribers
+from mailroom.subscribers import count_by_group, count_joined_since, count_total, next_send, read_subscribers
 
 SUBSCRIBERS = read_subscribers("data/subscribers.csv")
 RUN_DATE = date(2026, 11, 20)

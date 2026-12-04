@@ -1,4 +1,4 @@
-from mailroom import check_subject
+from mailroom.checks import check_subject
 
 EMOJI_SUBJECT = "👍🏽 Thanks for joining"
 
