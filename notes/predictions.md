@@ -88,3 +88,19 @@ pata nahi
 ## Step 18 — The vendor's own library
 
 RETRY IN 30 SECONDS
+
+## Step 19 — Your first pull request
+
+pata nahi
+
+## Step 20 — Evidence, not "done"
+
+I DONT KNOW
+
+## Step 21 — Checks that block
+
+PATA NAI
+
+## Step 22 — A reviewer that reads your rules
+
+pata nahi
