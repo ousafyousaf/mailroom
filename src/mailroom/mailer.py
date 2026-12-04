@@ -51,13 +51,44 @@ def server_message(response: httpx.Response) -> str:
         return response.text
 
 
-def request(client: httpx.Client, method: str, path: str, body: dict[str, str] | None = None) -> httpx.Response:
-    """Make one request and handle each answer on purpose. Nothing here is retried."""
-    try:
-        response = client.request(method, path, json=body)
-    except httpx.ConnectError:
-        raise SendFailed(f"The practice server is not running at {client.base_url}. Start it with: {START_SERVER}")
-    return checked(response)
+MAX_TRIES = 3
+WAITS = [0.5, 1.0]  # seconds to wait after try 1 and try 2: they grow
+
+
+def wait(seconds: float) -> None:
+    time.sleep(seconds)
+
+
+def can_succeed_later(status_code: int) -> bool:
+    """Only a 429 (too many requests) or a 5xx (server trouble) can work on another try. A 4xx never will."""
+    return status_code == 429 or status_code >= 500
+
+
+def request(
+    client: httpx.Client,
+    method: str,
+    path: str,
+    body: dict[str, str] | None = None,
+    headers: dict[str, str] | None = None,
+) -> httpx.Response:
+    """Make the request and handle each answer on purpose.
+    Retry only what can succeed later: no connection, a timeout, a 429 or a 5xx. At most 3 tries."""
+    for attempt in range(1, MAX_TRIES + 1):
+        last_try = attempt == MAX_TRIES
+        try:
+            response = client.request(method, path, json=body, headers=headers)
+        except (httpx.ConnectError, httpx.TimeoutException):
+            if last_try:
+                raise SendFailed(
+                    f"The practice server is not running at {client.base_url}. Start it with: {START_SERVER}"
+                )
+            wait(WAITS[attempt - 1])
+            continue
+        if can_succeed_later(response.status_code) and not last_try:
+            wait(WAITS[attempt - 1])
+            continue
+        return checked(response)
+    raise SendFailed("No answer after 3 tries.")  # not reached: the last try always returns or raises
 
 
 def checked(response: httpx.Response) -> httpx.Response:
@@ -73,7 +104,7 @@ def checked(response: httpx.Response) -> httpx.Response:
 
 def send_email(client: httpx.Client, entry: Entry) -> tuple[int, str]:
     """POST /emails. Returns the status code and the email's id."""
-    response = request(client, "POST", "/emails", email_body(entry))
+    response = request(client, "POST", "/emails", email_body(entry), {"Idempotency-Key": entry.idempotency_key})
     return response.status_code, response.json()["id"]
 
 
@@ -104,7 +135,7 @@ async def send_email_async(client: httpx.AsyncClient, entry: Entry, latency: flo
     """Wait `latency` seconds, then POST /emails. While one waits, the others can run."""
     await asyncio.sleep(latency)
     try:
-        response = await client.post("/emails", json=email_body(entry))
+        response = await client.post("/emails", json=email_body(entry), headers={"Idempotency-Key": entry.idempotency_key})
     except httpx.ConnectError:
         raise SendFailed(f"The practice server is not running at {client.base_url}. Start it with: {START_SERVER}")
     response = checked(response)

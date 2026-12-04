@@ -16,6 +16,7 @@ class Entry(BaseModel):
     to: str
     subject: str
     text: str
+    idempotency_key: str = ""
 
 
 class Plan(BaseModel):
@@ -23,12 +24,18 @@ class Plan(BaseModel):
     entries: list[Entry]
 
 
+def idempotency_key(subject: str, to: str) -> str:
+    """The same issue to the same person always gets the same key, so a retry can never send twice."""
+    return subject.lower().replace(" ", "-") + "-" + to
+
+
 def make_entry(issue: Issue, to: str, first_name: str) -> Entry:
     """One email, with every placeholder filled."""
     text = issue.body.replace("{{first_name}}", first_name)
     text = text.replace("{{company_address}}", COMPANY_ADDRESS)
     text = text.replace("{{unsubscribe_url}}", UNSUBSCRIBE_URL)
-    return Entry(to=to, subject=issue.subject or "", text=text.strip())
+    subject = issue.subject or ""
+    return Entry(to=to, subject=subject, text=text.strip(), idempotency_key=idempotency_key(subject, to))
 
 
 def make_plan(issue: Issue, subscribers: list[Subscriber], run_date: date) -> Plan:
