@@ -68,3 +68,23 @@ pata nahi
 ## Step 13 — One bad row, 999 good ones
 
 pata nahi
+
+## Step 14 — See the send before it happens
+
+pata nahi
+
+## Step 15 — Send one email
+
+200
+
+## Step 16 — When the server says no
+
+500
+
+## Step 17 — Twenty-four at once, five at a time
+
+24 TIMES
+
+## Step 18 — The vendor's own library
+
+RETRY IN 30 SECONDS
