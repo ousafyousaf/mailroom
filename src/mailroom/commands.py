@@ -4,7 +4,7 @@ from datetime import date
 
 from mailroom.checks import check_issue
 from mailroom.issue import read_issue
-from mailroom.subscribers import count_by_group, count_joined_since, count_total, next_send, read_subscribers
+from mailroom.subscribers import check_rows, count_by_group, count_joined_since, count_total, next_send, read_subscribers
 
 
 def run_check(path: str) -> None:
@@ -28,6 +28,14 @@ def print_subscribers(path: str, run_date: date, since_days: int | None) -> None
         print(f"Joined in the last {since_days} days (up to {run_date}): {count}")
 
 
+def run_import(path: str) -> None:
+    accepted, rejected = check_rows(path)
+    for subscriber in accepted:
+        print(f"accepted: {subscriber.first_name} {subscriber.last_name}")
+    for row in rejected:
+        print(f"rejected: {row.first_name}: {row.reason}")
+
+
 def option_value(name: str) -> str | None:
     """Return the text after an option like --run-date, or None if it is not given."""
     if name in sys.argv:
@@ -37,7 +45,7 @@ def option_value(name: str) -> str | None:
 
 def main() -> None:
     if len(sys.argv) < 2:
-        print("Usage: uv run mailroom subscribers [--since-days N] [--run-date YYYY-MM-DD] | next-send [--run-date YYYY-MM-DD] | check <issue file>")
+        print("Usage: uv run mailroom subscribers [--since-days N] [--run-date YYYY-MM-DD] | next-send [--run-date YYYY-MM-DD] | check <issue file> | import <csv file>")
         sys.exit(1)
     command = sys.argv[1]
 
@@ -55,6 +63,8 @@ def main() -> None:
         print_subscribers("data/subscribers.csv", run_date, since_days)
     elif command == "check":
         run_check(sys.argv[2])
+    elif command == "import":
+        run_import(sys.argv[2])
     elif command == "next-send":
         print(f"Next send: {next_send(run_date)}")
     else:

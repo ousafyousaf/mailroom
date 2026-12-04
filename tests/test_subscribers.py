@@ -23,7 +23,12 @@ def test_joined_in_last_30_days_is_7() -> None:
 
 
 def test_someone_who_joined_30_days_before_the_run_date_counts() -> None:
-    one_person = [Subscriber("A", "B", "a.b@example.com", "tea-curious", date(2026, 10, 21), "waitlist form")]
+    one_person = [
+        Subscriber(
+            first_name="A", last_name="B", email="a.b@example.com",
+            group="tea-curious", joined_on=date(2026, 10, 21), consent="waitlist form",
+        )
+    ]
     assert count_joined_since(one_person, RUN_DATE, 30) == 1
 
 

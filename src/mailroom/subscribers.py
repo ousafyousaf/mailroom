@@ -1,37 +1,59 @@
-"""Subscribers and dates: read the CSV, count, and work out the send date."""
+"""Subscribers and dates: read the CSV, check each row with the model, count, and work out the send date."""
 import csv
 from dataclasses import dataclass
 from datetime import date, timedelta
+from typing import Literal
+
+from pydantic import BaseModel, EmailStr, Field, ValidationError
 
 GROUPS = ["tea-curious", "gift-buyers", "daily-drinkers"]
 
 
-@dataclass
-class Subscriber:
+class Subscriber(BaseModel):
+    """One subscriber. The model checks each field's shape."""
+
     first_name: str
     last_name: str
-    email: str
-    group: str
+    email: EmailStr
+    group: Literal["tea-curious", "gift-buyers", "daily-drinkers"]
     joined_on: date
-    consent: str
+    consent: str = Field(min_length=1)
+
+
+@dataclass
+class Rejected:
+    """A row the model did not accept, and why."""
+
+    first_name: str
+    reason: str
+
+
+def reason_from(error: ValidationError) -> str:
+    """One line per wrong field, like 'email: value is not a valid email address'."""
+    parts: list[str] = []
+    for problem in error.errors():
+        field = ".".join(str(name) for name in problem["loc"])
+        parts.append(f"{field}: {problem['msg']}")
+    return "; ".join(parts)
+
+
+def check_rows(path: str) -> tuple[list[Subscriber], list[Rejected]]:
+    """Put every row of the CSV through the model. Returns the accepted and the rejected rows."""
+    accepted: list[Subscriber] = []
+    rejected: list[Rejected] = []
+    with open(path, encoding="utf-8", newline="") as file:
+        for row in csv.DictReader(file):
+            try:
+                accepted.append(Subscriber.model_validate(row))
+            except ValidationError as error:
+                rejected.append(Rejected(row["first_name"], reason_from(error)))
+    return accepted, rejected
 
 
 def read_subscribers(path: str) -> list[Subscriber]:
-    """Read the CSV file and return one Subscriber per row. The only code that uses column names."""
-    subscribers: list[Subscriber] = []
-    with open(path, encoding="utf-8", newline="") as file:
-        for row in csv.DictReader(file):
-            subscribers.append(
-                Subscriber(
-                    first_name=row["first_name"],
-                    last_name=row["last_name"],
-                    email=row["email"],
-                    group=row["group"],
-                    joined_on=date.fromisoformat(row["joined_on"]),
-                    consent=row["consent"],
-                )
-            )
-    return subscribers
+    """Read the CSV file and return one Subscriber per row."""
+    accepted, _ = check_rows(path)
+    return accepted
 
 
 def count_total(subscribers: list[Subscriber]) -> int:
