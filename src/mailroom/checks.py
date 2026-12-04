@@ -4,7 +4,7 @@ SUBJECT_MAX = 50
 PREVIEW_MAX = 90
 
 
-def check_subject(issue_text):
+def check_subject(issue_text: str) -> list[str]:
     """Rule 1: the issue starts with a line 'Subject: ...' of 50 characters or fewer.
     Returns a list of problems; empty when the subject is fine."""
     lines = issue_text.splitlines()
@@ -18,7 +18,7 @@ def check_subject(issue_text):
     return []
 
 
-def check_preview(issue_text):
+def check_preview(issue_text: str) -> list[str]:
     """Rule 2: the second line is 'Preview: ...' of 90 characters or fewer."""
     lines = issue_text.splitlines()
     if len(lines) < 2 or not lines[1].startswith("Preview:"):
@@ -31,14 +31,14 @@ def check_preview(issue_text):
     return []
 
 
-def check_greeting(issue_text):
+def check_greeting(issue_text: str) -> list[str]:
     """Rule 3: greet the reader with {{first_name}}."""
     if "{{first_name}}" not in issue_text:
         return ["Greeting with {{first_name}} is missing"]
     return []
 
 
-def check_links(issue_text):
+def check_links(issue_text: str) -> list[str]:
     """Rule 4: exactly one main link. A link is anything starting http:// or https://.
     {{unsubscribe_url}} is a placeholder, not a link."""
     links = issue_text.count("http://") + issue_text.count("https://")
@@ -47,9 +47,9 @@ def check_links(issue_text):
     return []
 
 
-def check_footer(issue_text):
+def check_footer(issue_text: str) -> list[str]:
     """Rule 5: the last two lines are the footer."""
-    lines = []
+    lines: list[str] = []
     for line in issue_text.splitlines():
         if line.strip() != "":
             lines.append(line)
@@ -62,9 +62,9 @@ def check_footer(issue_text):
     return []
 
 
-def check_issue(issue_text):
+def check_issue(issue_text: str) -> list[str]:
     """Check every rule in docs/email-rules.md. Returns all problems; empty when the issue is fine."""
-    problems = []
+    problems: list[str] = []
     problems = problems + check_subject(issue_text)
     problems = problems + check_preview(issue_text)
     problems = problems + check_greeting(issue_text)

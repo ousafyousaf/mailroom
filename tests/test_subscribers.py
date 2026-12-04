@@ -33,3 +33,9 @@ def test_next_send_is_first_monday_of_next_month():
 
 def test_next_send_after_december_is_in_january():
     assert next_send(date(2026, 12, 7)) == date(2027, 1, 4)
+
+
+# Step 9: this test first passed the run date as the text "2026-11-20" and crashed (TypeError).
+# pyright named the mistake; the call was fixed, not the type hint.
+def test_joined_in_last_30_days_with_run_date_as_a_date():
+    assert count_joined_since(SUBSCRIBERS, date.fromisoformat("2026-11-20"), 30) == 7

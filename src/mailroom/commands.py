@@ -7,7 +7,7 @@ from mailroom.issue import read_issue
 from mailroom.subscribers import count_by_group, count_joined_since, count_total, next_send, read_subscribers
 
 
-def run_check(path):
+def run_check(path: str) -> None:
     problems = check_issue(read_issue(path))
     if len(problems) == 0:
         print("OK")
@@ -17,7 +17,7 @@ def run_check(path):
     sys.exit(1)
 
 
-def print_subscribers(path, run_date, since_days):
+def print_subscribers(path: str, run_date: date, since_days: int | None) -> None:
     subscribers = read_subscribers(path)
     if since_days is None:
         print(f"Total: {count_total(subscribers)}")
@@ -28,14 +28,14 @@ def print_subscribers(path, run_date, since_days):
         print(f"Joined in the last {since_days} days (up to {run_date}): {count}")
 
 
-def option_value(name):
+def option_value(name: str) -> str | None:
     """Return the text after an option like --run-date, or None if it is not given."""
     if name in sys.argv:
         return sys.argv[sys.argv.index(name) + 1]
     return None
 
 
-def main():
+def main() -> None:
     if len(sys.argv) < 2:
         print("Usage: uv run mailroom subscribers [--since-days N] [--run-date YYYY-MM-DD] | next-send [--run-date YYYY-MM-DD] | check <issue file>")
         sys.exit(1)
