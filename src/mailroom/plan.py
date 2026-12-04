@@ -23,14 +23,19 @@ class Plan(BaseModel):
     entries: list[Entry]
 
 
+def make_entry(issue: Issue, to: str, first_name: str) -> Entry:
+    """One email, with every placeholder filled."""
+    text = issue.body.replace("{{first_name}}", first_name)
+    text = text.replace("{{company_address}}", COMPANY_ADDRESS)
+    text = text.replace("{{unsubscribe_url}}", UNSUBSCRIBE_URL)
+    return Entry(to=to, subject=issue.subject or "", text=text.strip())
+
+
 def make_plan(issue: Issue, subscribers: list[Subscriber], run_date: date) -> Plan:
-    """One entry per subscriber, with every placeholder filled."""
+    """One entry per subscriber."""
     entries: list[Entry] = []
     for subscriber in subscribers:
-        text = issue.body.replace("{{first_name}}", subscriber.first_name)
-        text = text.replace("{{company_address}}", COMPANY_ADDRESS)
-        text = text.replace("{{unsubscribe_url}}", UNSUBSCRIBE_URL)
-        entries.append(Entry(to=subscriber.email, subject=issue.subject or "", text=text.strip()))
+        entries.append(make_entry(issue, subscriber.email, subscriber.first_name))
     return Plan(run_date=run_date, entries=entries)
 
 
