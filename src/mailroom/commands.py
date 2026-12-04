@@ -1,12 +1,25 @@
 """The commands: read the command line and print. The only module that prints."""
+import asyncio
 import sys
+import time
 from datetime import date
 
 from mailroom.checks import check_issue
 from mailroom.errors import DataFileError
 from mailroom.issue import read_issue
-from mailroom.mailer import SendFailed, SendRefused, check_guards, get_status, make_client, send_email, settings
-from mailroom.plan import make_entry, write_plan
+from mailroom.mailer import (
+    SendFailed,
+    SendRefused,
+    check_guards,
+    get_status,
+    make_async_client,
+    make_client,
+    send_all_at_once,
+    send_all_one_by_one,
+    send_email,
+    settings,
+)
+from mailroom.plan import make_entry, make_plan, write_plan
 from mailroom.subscribers import Problem, count_by_group, count_joined_since, count_total, next_send, read_subscribers
 
 PLAN_PATH = "outbox/plan.json"
@@ -84,6 +97,42 @@ def run_send_one(issue_path: str, to: str, run_date: date) -> None:
         print(f"Server says: {get_status(client, email_id)}")
 
 
+MAX_AT_ONCE = 5
+
+
+def run_send(issue_path: str, run_date: date, latency: float, at_once: int | None) -> None:
+    issue = read_issue(issue_path)
+    if len(check_issue(issue)) > 0:
+        print("The issue fails the check, so nothing was sent.")
+        sys.exit(1)
+    subscribers, problems = read_subscribers("data/subscribers.csv", run_date)
+    exit_if_problems(problems)
+    plan = make_plan(issue, subscribers, run_date)
+    url, key = settings()
+    try:
+        for entry in plan.entries:
+            check_guards(url, entry.to)
+    except SendRefused as refused:
+        print(refused)
+        sys.exit(1)
+    start = time.perf_counter()
+    if at_once is None:
+        with make_client(url, key) as client:
+            results = send_all_one_by_one(client, plan.entries, latency)
+        how = "one by one"
+    else:
+        limit = min(at_once, MAX_AT_ONCE)
+
+        async def go() -> list[tuple[int, str]]:
+            async with make_async_client(url, key) as client:
+                return await send_all_at_once(client, plan.entries, latency, limit)
+
+        results = asyncio.run(go())
+        how = f"{limit} at a time"
+    seconds = time.perf_counter() - start
+    print(f"Sent {len(results)} emails {how} in {seconds:.1f} seconds.")
+
+
 def option_value(name: str) -> str | None:
     """Return the text after an option like --run-date, or None if it is not given."""
     if name in sys.argv:
@@ -93,7 +142,7 @@ def option_value(name: str) -> str | None:
 
 def main() -> None:
     if len(sys.argv) < 2:
-        print("Usage: uv run mailroom subscribers [--since-days N] [--run-date YYYY-MM-DD] | next-send [--run-date YYYY-MM-DD] | check <issue file> | import <csv file> [--run-date YYYY-MM-DD] | send <issue file> --dry-run [--run-date YYYY-MM-DD] | send-one <issue file> --to <address> | status <email id>")
+        print("Usage: uv run mailroom subscribers [--since-days N] [--run-date YYYY-MM-DD] | next-send [--run-date YYYY-MM-DD] | check <issue file> | import <csv file> [--run-date YYYY-MM-DD] | send <issue file> --dry-run [--run-date YYYY-MM-DD] | send-one <issue file> --to <address> | send <issue file> [--latency S] [--at-once N] | status <email id>")
         sys.exit(1)
     command = sys.argv[1]
 
@@ -128,6 +177,11 @@ def run_command(command: str, run_date: date) -> None:
         run_import(sys.argv[2], run_date)
     elif command == "send" and "--dry-run" in sys.argv:
         run_dry_run(sys.argv[2], run_date)
+    elif command == "send":
+        latency = float(option_value("--latency") or "0")
+        at_once_text = option_value("--at-once")
+        at_once = None if at_once_text is None else int(at_once_text)
+        run_send(sys.argv[2], run_date, latency, at_once)
     elif command == "send-one":
         to = option_value("--to") or "delivered@resend.dev"
         run_send_one(sys.argv[2], to, run_date)
