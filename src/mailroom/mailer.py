@@ -134,12 +134,24 @@ def make_async_client(url: str, key: str, transport: httpx.AsyncBaseTransport | 
 async def send_email_async(client: httpx.AsyncClient, entry: Entry, latency: float) -> tuple[int, str]:
     """Wait `latency` seconds, then POST /emails. While one waits, the others can run."""
     await asyncio.sleep(latency)
-    try:
-        response = await client.post("/emails", json=email_body(entry), headers={"Idempotency-Key": entry.idempotency_key})
-    except httpx.ConnectError:
-        raise SendFailed(f"The practice server is not running at {client.base_url}. Start it with: {START_SERVER}")
-    response = checked(response)
-    return response.status_code, response.json()["id"]
+    headers = {"Idempotency-Key": entry.idempotency_key}
+    for attempt in range(1, MAX_TRIES + 1):
+        last_try = attempt == MAX_TRIES
+        try:
+            response = await client.post("/emails", json=email_body(entry), headers=headers)
+        except (httpx.ConnectError, httpx.TimeoutException):
+            if last_try:
+                raise SendFailed(
+                    f"The practice server is not running at {client.base_url}. Start it with: {START_SERVER}"
+                )
+            await asyncio.sleep(WAITS[attempt - 1])
+            continue
+        if can_succeed_later(response.status_code) and not last_try:
+            await asyncio.sleep(WAITS[attempt - 1])
+            continue
+        response = checked(response)
+        return response.status_code, response.json()["id"]
+    raise SendFailed("No answer after 3 tries.")  # not reached: the last try always returns or raises
 
 
 async def send_all_at_once(

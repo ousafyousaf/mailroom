@@ -78,3 +78,24 @@ def test_the_key_is_made_from_the_issue_and_the_recipient() -> None:
     other = make_entry(issue, "b@example.com", "B")
     assert one.idempotency_key == again.idempotency_key
     assert one.idempotency_key != other.idempotency_key
+
+
+def test_sends_at_once_are_retried_too() -> None:
+    import asyncio
+
+    from mailroom.mailer import make_async_client, send_all_at_once
+
+    calls: list[httpx.Request] = []
+
+    async def flaky(request: httpx.Request) -> httpx.Response:
+        calls.append(request)
+        if len(calls) == 1:
+            return httpx.Response(503, json={"message": "busy"})
+        return httpx.Response(200, json={"id": "abc"})
+
+    async def go() -> list[tuple[int, str]]:
+        async with make_async_client("http://localhost:4000", "re_practice", httpx.MockTransport(flaky)) as client:
+            return await send_all_at_once(client, [ENTRY], latency=0, at_once=5)
+
+    assert asyncio.run(go()) == [(200, "abc")]
+    assert len(calls) == 2
