@@ -31,12 +31,14 @@ def test_no_first_name_is_one_problem() -> None:
     assert "first_name" in problems[0]
 
 
-def test_two_links_one_of_them_http_is_one_problem() -> None:
+# Human's decision 2026-12-04 (Step 24): an http:// link is a problem of its own, so this changed from 1 to 2.
+def test_two_links_one_of_them_http_is_two_problems() -> None:
     extra = "\nOr read about it: http://kettlebird.example/about\n"
     text = GOOD.replace("Steep well,", extra + "\nSteep well,")
     problems = check_issue(Issue(text))
-    assert len(problems) == 1
+    assert len(problems) == 2
     assert "link" in problems[0]
+    assert "https" in problems[1]
 
 
 def test_no_footer_and_no_greeting_is_two_problems() -> None:
@@ -59,3 +61,11 @@ def test_a_preview_that_repeats_the_subject_in_other_capitals_is_one_problem() -
     subject = GOOD.splitlines()[0][len("Subject: "):]
     problems = check_issue(Issue(GOOD.replace(PREVIEW_LINE, f"Preview: {subject.upper()}")))
     assert len(problems) == 1
+
+
+# Step 24: links must use https. My prediction was "pata nahi"; answers from the lab's prompt.
+def test_a_single_http_link_is_one_problem() -> None:
+    text = GOOD.replace("https://kettlebird.example/steep-club", "http://kettlebird.example/steep-club")
+    problems = check_issue(Issue(text))
+    assert len(problems) == 1
+    assert "https" in problems[0]

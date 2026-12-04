@@ -43,10 +43,14 @@ def check_greeting(issue: Issue) -> list[str]:
 def check_links(issue: Issue) -> list[str]:
     """Rule 4: exactly one main link. A link is anything starting http:// or https://.
     {{unsubscribe_url}} is a placeholder, not a link."""
+    problems: list[str] = []
     count = len(issue.links)
     if count != 1:
-        return [f"Expected exactly 1 link, found {count}"]
-    return []
+        problems.append(f"Expected exactly 1 link, found {count}")
+    for link in issue.links:
+        if link.startswith("http://"):
+            problems.append(f"Link must use https: {link}")
+    return problems
 
 
 def check_footer(issue: Issue) -> list[str]:
