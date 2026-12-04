@@ -6,6 +6,7 @@ from datetime import date
 
 from mailroom.checks import check_issue
 from mailroom.errors import DataFileError
+from mailroom.guard import guard_problems
 from mailroom.issue import read_issue
 from mailroom.mailer import (
     SendFailed,
@@ -74,7 +75,7 @@ def run_dry_run(issue_path: str, run_date: date) -> None:
         for problem in problems:
             print(f"  {problem}")
         sys.exit(1)
-    subscribers, data_problems = read_subscribers("data/subscribers.csv", run_date)
+    subscribers, data_problems = read_subscribers(subscribers_path(), run_date)
     exit_if_problems(data_problems)
     write_plan(issue, subscribers, run_date, PLAN_PATH)
     print(f"Dry run: {len(subscribers)} emails planned in {PLAN_PATH}. Nothing was sent.")
@@ -101,7 +102,7 @@ def run_send_one(issue_path: str, to: str, run_date: date) -> None:
 
 def run_report(run_date: date) -> None:
     sent = read_sent(SENT_PATH)
-    subscribers, _ = read_subscribers("data/subscribers.csv", run_date)
+    subscribers, _ = read_subscribers(subscribers_path(), run_date)
     for group, count in count_per_group(sent, subscribers).items():
         print(f"{group}: {count}")
     failed = failures(sent)
@@ -122,7 +123,7 @@ def run_send(issue_path: str, run_date: date, latency: float, at_once: int | Non
     if len(check_issue(issue)) > 0:
         print("The issue fails the check, so nothing was sent.")
         sys.exit(1)
-    subscribers, problems = read_subscribers("data/subscribers.csv", run_date)
+    subscribers, problems = read_subscribers(subscribers_path(), run_date)
     exit_if_problems(problems)
     plan = make_plan(issue, subscribers, run_date)
     url, key = settings()
@@ -152,6 +153,22 @@ def run_send(issue_path: str, run_date: date, latency: float, at_once: int | Non
     print(f"Sent {len(results)} emails {how} in {seconds:.1f} seconds. Written to {SENT_PATH}.")
 
 
+def subscribers_path() -> str:
+    """--subscribers <csv file>, or data/subscribers.csv."""
+    return option_value("--subscribers") or "data/subscribers.csv"
+
+
+def run_guard() -> None:
+    """For a Claude Code hook: the tool call comes in as JSON on standard input.
+    Exit 2 with the reason on standard error to block it, exit 0 to allow it."""
+    problems = guard_problems(sys.stdin.read())
+    if len(problems) == 0:
+        sys.exit(0)
+    for problem in problems:
+        print(problem, file=sys.stderr)
+    sys.exit(2)
+
+
 def option_value(name: str) -> str | None:
     """Return the text after an option like --run-date, or None if it is not given."""
     if name in sys.argv:
@@ -171,6 +188,10 @@ Commands:
   send-one <issue file> --to <address>                   send one email (practice server only)
   status <email id>                                      ask the server about one email
   report [--run-date YYYY-MM-DD]                         how many each group got, and any failures
+  guard                                                  for a Claude Code hook: read a tool call (JSON) on standard input,
+                                                         exit 2 if any recipient breaks the rule, else 0
+
+Commands that read subscribers also take --subscribers <csv file> (default data/subscribers.csv).
   --help                                                 show this help"""
 
 
@@ -207,7 +228,7 @@ def run_command(command: str, run_date: date) -> None:
         since_days = option_value("--since-days")
         if since_days is not None:
             since_days = int(since_days)
-        print_subscribers("data/subscribers.csv", run_date, since_days)
+        print_subscribers(subscribers_path(), run_date, since_days)
     elif command == "check":
         run_check(sys.argv[2])
     elif command == "import":
@@ -228,6 +249,8 @@ def run_command(command: str, run_date: date) -> None:
             print(f"Server says: {get_status(client, sys.argv[2])}")
     elif command == "report":
         run_report(run_date)
+    elif command == "guard":
+        run_guard()
     elif command == "next-send":
         print(f"Next send: {next_send(run_date)}")
     else:
