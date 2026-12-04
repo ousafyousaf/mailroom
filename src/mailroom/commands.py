@@ -5,7 +5,10 @@ from datetime import date
 from mailroom.checks import check_issue
 from mailroom.errors import DataFileError
 from mailroom.issue import read_issue
+from mailroom.plan import write_plan
 from mailroom.subscribers import Problem, count_by_group, count_joined_since, count_total, next_send, read_subscribers
+
+PLAN_PATH = "outbox/plan.json"
 
 
 def run_check(path: str) -> None:
@@ -47,6 +50,20 @@ def run_import(path: str, run_date: date) -> None:
     exit_if_problems(problems)
 
 
+def run_dry_run(issue_path: str, run_date: date) -> None:
+    issue = read_issue(issue_path)
+    problems = check_issue(issue)
+    if len(problems) > 0:
+        print("The issue fails the check, so no plan was written:")
+        for problem in problems:
+            print(f"  {problem}")
+        sys.exit(1)
+    subscribers, data_problems = read_subscribers("data/subscribers.csv", run_date)
+    exit_if_problems(data_problems)
+    write_plan(issue, subscribers, run_date, PLAN_PATH)
+    print(f"Dry run: {len(subscribers)} emails planned in {PLAN_PATH}. Nothing was sent.")
+
+
 def option_value(name: str) -> str | None:
     """Return the text after an option like --run-date, or None if it is not given."""
     if name in sys.argv:
@@ -56,7 +73,7 @@ def option_value(name: str) -> str | None:
 
 def main() -> None:
     if len(sys.argv) < 2:
-        print("Usage: uv run mailroom subscribers [--since-days N] [--run-date YYYY-MM-DD] | next-send [--run-date YYYY-MM-DD] | check <issue file> | import <csv file> [--run-date YYYY-MM-DD]")
+        print("Usage: uv run mailroom subscribers [--since-days N] [--run-date YYYY-MM-DD] | next-send [--run-date YYYY-MM-DD] | check <issue file> | import <csv file> [--run-date YYYY-MM-DD] | send <issue file> --dry-run [--run-date YYYY-MM-DD]")
         sys.exit(1)
     command = sys.argv[1]
 
@@ -85,6 +102,8 @@ def run_command(command: str, run_date: date) -> None:
         run_check(sys.argv[2])
     elif command == "import":
         run_import(sys.argv[2], run_date)
+    elif command == "send" and "--dry-run" in sys.argv:
+        run_dry_run(sys.argv[2], run_date)
     elif command == "next-send":
         print(f"Next send: {next_send(run_date)}")
     else:
