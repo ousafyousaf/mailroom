@@ -20,9 +20,11 @@ from mailroom.mailer import (
     settings,
 )
 from mailroom.plan import make_entry, make_plan, write_plan
+from mailroom.report import SentEmail, count_per_group, failures, read_sent, write_sent
 from mailroom.subscribers import Problem, count_by_group, count_joined_since, count_total, next_send, read_subscribers
 
 PLAN_PATH = "outbox/plan.json"
+SENT_PATH = "outbox/sent.json"
 
 
 def run_check(path: str) -> None:
@@ -97,6 +99,21 @@ def run_send_one(issue_path: str, to: str, run_date: date) -> None:
         print(f"Server says: {get_status(client, email_id)}")
 
 
+def run_report(run_date: date) -> None:
+    sent = read_sent(SENT_PATH)
+    subscribers, _ = read_subscribers("data/subscribers.csv", run_date)
+    for group, count in count_per_group(sent, subscribers).items():
+        print(f"{group}: {count}")
+    failed = failures(sent)
+    if len(failed) == 0:
+        print("No failures.")
+        return
+    print(f"{len(failed)} failures:")
+    for email in failed:
+        print(f"  {email.to}: {email.status}")
+    sys.exit(1)
+
+
 MAX_AT_ONCE = 5
 
 
@@ -130,7 +147,9 @@ def run_send(issue_path: str, run_date: date, latency: float, at_once: int | Non
         results = asyncio.run(go())
         how = f"{limit} at a time"
     seconds = time.perf_counter() - start
-    print(f"Sent {len(results)} emails {how} in {seconds:.1f} seconds.")
+    sent = [SentEmail(id=email_id, to=entry.to, status="sent") for entry, (_, email_id) in zip(plan.entries, results)]
+    write_sent(SENT_PATH, sent)
+    print(f"Sent {len(results)} emails {how} in {seconds:.1f} seconds. Written to {SENT_PATH}.")
 
 
 def option_value(name: str) -> str | None:
@@ -142,7 +161,7 @@ def option_value(name: str) -> str | None:
 
 def main() -> None:
     if len(sys.argv) < 2:
-        print("Usage: uv run mailroom subscribers [--since-days N] [--run-date YYYY-MM-DD] | next-send [--run-date YYYY-MM-DD] | check <issue file> | import <csv file> [--run-date YYYY-MM-DD] | send <issue file> --dry-run [--run-date YYYY-MM-DD] | send-one <issue file> --to <address> | send <issue file> [--latency S] [--at-once N] | status <email id>")
+        print("Usage: uv run mailroom subscribers [--since-days N] [--run-date YYYY-MM-DD] | next-send [--run-date YYYY-MM-DD] | check <issue file> | import <csv file> [--run-date YYYY-MM-DD] | send <issue file> --dry-run [--run-date YYYY-MM-DD] | send-one <issue file> --to <address> | send <issue file> [--latency S] [--at-once N] | status <email id> | report")
         sys.exit(1)
     command = sys.argv[1]
 
@@ -189,6 +208,8 @@ def run_command(command: str, run_date: date) -> None:
         url, key = settings()
         with make_client(url, key) as client:
             print(f"Server says: {get_status(client, sys.argv[2])}")
+    elif command == "report":
+        run_report(run_date)
     elif command == "next-send":
         print(f"Next send: {next_send(run_date)}")
     else:
