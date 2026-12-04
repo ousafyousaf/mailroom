@@ -45,3 +45,17 @@ def test_no_footer_and_no_greeting_is_two_problems() -> None:
     assert len(problems) == 2
     assert "first_name" in problems[0]
     assert "Footer" in problems[1]
+
+
+# Step 20: the preview must not repeat the subject. My prediction was "I DONT KNOW"; answers from the lab's prompt.
+def test_a_preview_that_repeats_the_subject_is_one_problem() -> None:
+    subject = GOOD.splitlines()[0][len("Subject: "):]
+    problems = check_issue(Issue(GOOD.replace(PREVIEW_LINE, f"Preview: {subject}")))
+    assert len(problems) == 1
+    assert "repeats the subject" in problems[0]
+
+
+def test_a_preview_that_repeats_the_subject_in_other_capitals_is_one_problem() -> None:
+    subject = GOOD.splitlines()[0][len("Subject: "):]
+    problems = check_issue(Issue(GOOD.replace(PREVIEW_LINE, f"Preview: {subject.upper()}")))
+    assert len(problems) == 1
