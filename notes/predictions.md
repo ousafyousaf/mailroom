@@ -104,3 +104,20 @@ PATA NAI
 ## Step 22 — A reviewer that reads your rules
 
 pata nahi
+
+## Step 23 — A person for risky changes
+
+pata nahi
+
+## Step 24 — After the merge
+
+pata nahi
+
+## Step 25 — A guard for Claude Code
+
+pata nahi
+
+## Step 26 — Mailroom guards the studio
+
+pata nahi
+
