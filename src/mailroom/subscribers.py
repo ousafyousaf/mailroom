@@ -37,16 +37,36 @@ def reason_from(error: ValidationError) -> str:
     return "; ".join(parts)
 
 
-def check_rows(path: str) -> tuple[list[Subscriber], list[Rejected]]:
-    """Put every row of the CSV through the model. Returns the accepted and the rejected rows."""
+def check_own_rules(subscriber: Subscriber, run_date: date) -> list[str]:
+    """Our own rules check the meaning. They need more than one field on its own,
+    like the run date, so they cannot live inside the model."""
+    problems: list[str] = []
+    if not subscriber.email.endswith("@example.com"):
+        problems.append("email: must be at @example.com")
+    if subscriber.joined_on > run_date:
+        problems.append(f"joined_on: {subscriber.joined_on} is after the run date {run_date}")
+    return problems
+
+
+def check_rows(path: str, run_date: date | None = None) -> tuple[list[Subscriber], list[Rejected]]:
+    """Put every row of the CSV through the model, then our own rules when a run date is given.
+    Returns the accepted and the rejected rows."""
     accepted: list[Subscriber] = []
     rejected: list[Rejected] = []
     with open(path, encoding="utf-8", newline="") as file:
         for row in csv.DictReader(file):
             try:
-                accepted.append(Subscriber.model_validate(row))
+                subscriber = Subscriber.model_validate(row)
             except ValidationError as error:
                 rejected.append(Rejected(row["first_name"], reason_from(error)))
+                continue
+            problems: list[str] = []
+            if run_date is not None:
+                problems = check_own_rules(subscriber, run_date)
+            if len(problems) == 0:
+                accepted.append(subscriber)
+            else:
+                rejected.append(Rejected(subscriber.first_name, "; ".join(problems)))
     return accepted, rejected
 
 

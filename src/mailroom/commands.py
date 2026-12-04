@@ -28,8 +28,8 @@ def print_subscribers(path: str, run_date: date, since_days: int | None) -> None
         print(f"Joined in the last {since_days} days (up to {run_date}): {count}")
 
 
-def run_import(path: str) -> None:
-    accepted, rejected = check_rows(path)
+def run_import(path: str, run_date: date) -> None:
+    accepted, rejected = check_rows(path, run_date)
     for subscriber in accepted:
         print(f"accepted: {subscriber.first_name} {subscriber.last_name}")
     for row in rejected:
@@ -45,7 +45,7 @@ def option_value(name: str) -> str | None:
 
 def main() -> None:
     if len(sys.argv) < 2:
-        print("Usage: uv run mailroom subscribers [--since-days N] [--run-date YYYY-MM-DD] | next-send [--run-date YYYY-MM-DD] | check <issue file> | import <csv file>")
+        print("Usage: uv run mailroom subscribers [--since-days N] [--run-date YYYY-MM-DD] | next-send [--run-date YYYY-MM-DD] | check <issue file> | import <csv file> [--run-date YYYY-MM-DD]")
         sys.exit(1)
     command = sys.argv[1]
 
@@ -64,7 +64,7 @@ def main() -> None:
     elif command == "check":
         run_check(sys.argv[2])
     elif command == "import":
-        run_import(sys.argv[2])
+        run_import(sys.argv[2], run_date)
     elif command == "next-send":
         print(f"Next send: {next_send(run_date)}")
     else:
