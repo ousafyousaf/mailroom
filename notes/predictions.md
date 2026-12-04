@@ -44,3 +44,27 @@ Yes, crash karay ga q kay feb month ka monday date nai dia huwa is lia. Last lin
 ## Step 7 — How long is an emoji?
 
 25 (one number given for both; asked to split reader vs len(), said "do the best case")
+
+## Step 8 — One file per job
+
+as the functionality of mailroom.py, every file will be created on the based on those functions which are created in mailroom.py. So the functionality file will be created. So the import address or the linking of those functions from the mailroom.py file will not be functional because the code will be moved to the file based system or file based functionality I mean separate file. So that is why it will be crashed or some will not work properly.
+
+## Step 9 — A date that was really text
+
+both are not good first the wrong answer and the crash
+
+## Step 10 — A subscriber is a thing
+
+pata nahi
+
+## Step 11 — Marketing sent a messy file
+
+pata nahi
+
+## Step 12 — What the model let through
+
+pata nahi
+
+## Step 13 — One bad row, 999 good ones
+
+pata nahi
