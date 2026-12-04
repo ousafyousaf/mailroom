@@ -1,0 +1,12 @@
+# Who must approve a change, by risk.
+# The sending code can email the wrong people, or reach a real service: a person must approve it.
+# (No classmate account yet, so the owner is named. Replace @ousafyousaf with your classmate's handle.)
+
+/src/mailroom/mailer.py        @ousafyousaf
+/src/mailroom/guard.py         @ousafyousaf
+/src/mailroom/plan.py          @ousafyousaf
+/src/mailroom/subscribers.py   @ousafyousaf
+/data/                         @ousafyousaf
+/.github/                      @ousafyousaf
+
+# An issue's wording (issues/*.md) is low risk: the checks are enough, so no owner is listed.
