@@ -1,6 +1,6 @@
 from datetime import date
 
-from mailroom.subscribers import count_by_group, count_joined_since, count_total, next_send, read_subscribers
+from mailroom.subscribers import Subscriber, count_by_group, count_joined_since, count_total, next_send, read_subscribers
 
 SUBSCRIBERS = read_subscribers("data/subscribers.csv")
 RUN_DATE = date(2026, 11, 20)
@@ -23,7 +23,7 @@ def test_joined_in_last_30_days_is_7():
 
 
 def test_someone_who_joined_30_days_before_the_run_date_counts():
-    one_person = [{"joined_on": "2026-10-21"}]
+    one_person = [Subscriber("A", "B", "a.b@example.com", "tea-curious", date(2026, 10, 21), "waitlist form")]
     assert count_joined_since(one_person, RUN_DATE, 30) == 1
 
 

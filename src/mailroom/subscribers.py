@@ -1,37 +1,59 @@
 """Subscribers and dates: read the CSV, count, and work out the send date."""
 import csv
+from dataclasses import dataclass
 from datetime import date, timedelta
 
 GROUPS = ["tea-curious", "gift-buyers", "daily-drinkers"]
 
 
-def read_subscribers(path: str) -> list[dict[str, str]]:
-    """Read the CSV file and return a list of rows (one dictionary per subscriber)."""
+@dataclass
+class Subscriber:
+    first_name: str
+    last_name: str
+    email: str
+    group: str
+    joined_on: date
+    consent: str
+
+
+def read_subscribers(path: str) -> list[Subscriber]:
+    """Read the CSV file and return one Subscriber per row. The only code that uses column names."""
+    subscribers: list[Subscriber] = []
     with open(path, encoding="utf-8", newline="") as file:
-        return list(csv.DictReader(file))
+        for row in csv.DictReader(file):
+            subscribers.append(
+                Subscriber(
+                    first_name=row["first_name"],
+                    last_name=row["last_name"],
+                    email=row["email"],
+                    group=row["group"],
+                    joined_on=date.fromisoformat(row["joined_on"]),
+                    consent=row["consent"],
+                )
+            )
+    return subscribers
 
 
-def count_total(subscribers: list[dict[str, str]]) -> int:
+def count_total(subscribers: list[Subscriber]) -> int:
     return len(subscribers)
 
 
-def count_by_group(subscribers: list[dict[str, str]]) -> dict[str, int]:
+def count_by_group(subscribers: list[Subscriber]) -> dict[str, int]:
     counts: dict[str, int] = {}
     for group in GROUPS:
         counts[group] = 0
     for subscriber in subscribers:
-        group = subscriber["group"]
+        group = subscriber.group
         counts[group] = counts.get(group, 0) + 1
     return counts
 
 
-def count_joined_since(subscribers: list[dict[str, str]], run_date: date, days: int) -> int:
+def count_joined_since(subscribers: list[Subscriber], run_date: date, days: int) -> int:
     """Count who joined in the last `days` days, up to and including the run date."""
     start = run_date - timedelta(days=days)
     count = 0
     for subscriber in subscribers:
-        joined = date.fromisoformat(subscriber["joined_on"])
-        if start <= joined <= run_date:
+        if start <= subscriber.joined_on <= run_date:
             count = count + 1
     return count
 

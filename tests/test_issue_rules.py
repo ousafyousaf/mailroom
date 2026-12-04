@@ -1,4 +1,5 @@
 from mailroom.checks import check_issue
+from mailroom.issue import Issue
 
 with open("issues/issue-01.md", encoding="utf-8") as file:
     GOOD = file.read()
@@ -14,18 +15,18 @@ FOOTER = (
 
 
 def test_issue_01_is_ok():
-    assert check_issue(GOOD) == []
+    assert check_issue(Issue(GOOD)) == []
 
 
 def test_preview_of_91_characters_is_one_problem():
     preview = "Preview: " + "a" * 91
-    problems = check_issue(GOOD.replace(PREVIEW_LINE, preview))
+    problems = check_issue(Issue(GOOD.replace(PREVIEW_LINE, preview)))
     assert len(problems) == 1
     assert "Preview is too long" in problems[0]
 
 
 def test_no_first_name_is_one_problem():
-    problems = check_issue(GOOD.replace("{{first_name}}", "there"))
+    problems = check_issue(Issue(GOOD.replace("{{first_name}}", "there")))
     assert len(problems) == 1
     assert "first_name" in problems[0]
 
@@ -33,14 +34,14 @@ def test_no_first_name_is_one_problem():
 def test_two_links_one_of_them_http_is_one_problem():
     extra = "\nOr read about it: http://kettlebird.example/about\n"
     text = GOOD.replace("Steep well,", extra + "\nSteep well,")
-    problems = check_issue(text)
+    problems = check_issue(Issue(text))
     assert len(problems) == 1
     assert "link" in problems[0]
 
 
 def test_no_footer_and_no_greeting_is_two_problems():
     text = GOOD.replace(FOOTER, "").replace("Hi {{first_name}},", "Hello,")
-    problems = check_issue(text)
+    problems = check_issue(Issue(text))
     assert len(problems) == 2
     assert "first_name" in problems[0]
     assert "Footer" in problems[1]

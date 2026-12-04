@@ -1,16 +1,16 @@
 """The checks: every rule in docs/email-rules.md. Each check returns a list of problems."""
+from mailroom.issue import Issue
 
 SUBJECT_MAX = 50
 PREVIEW_MAX = 90
 
 
-def check_subject(issue_text: str) -> list[str]:
+def check_subject(issue: Issue) -> list[str]:
     """Rule 1: the issue starts with a line 'Subject: ...' of 50 characters or fewer.
     Returns a list of problems; empty when the subject is fine."""
-    lines = issue_text.splitlines()
-    if len(lines) == 0 or not lines[0].startswith("Subject:"):
+    subject = issue.subject
+    if subject is None:
         return ["Subject line is missing"]
-    subject = lines[0][len("Subject:"):].strip()
     if subject == "":
         return ["Subject is empty"]
     if len(subject) > SUBJECT_MAX:
@@ -18,12 +18,11 @@ def check_subject(issue_text: str) -> list[str]:
     return []
 
 
-def check_preview(issue_text: str) -> list[str]:
+def check_preview(issue: Issue) -> list[str]:
     """Rule 2: the second line is 'Preview: ...' of 90 characters or fewer."""
-    lines = issue_text.splitlines()
-    if len(lines) < 2 or not lines[1].startswith("Preview:"):
+    preview = issue.preview
+    if preview is None:
         return ["Preview line is missing"]
-    preview = lines[1][len("Preview:"):].strip()
     if preview == "":
         return ["Preview is empty"]
     if len(preview) > PREVIEW_MAX:
@@ -31,26 +30,26 @@ def check_preview(issue_text: str) -> list[str]:
     return []
 
 
-def check_greeting(issue_text: str) -> list[str]:
+def check_greeting(issue: Issue) -> list[str]:
     """Rule 3: greet the reader with {{first_name}}."""
-    if "{{first_name}}" not in issue_text:
+    if "{{first_name}}" not in issue.body:
         return ["Greeting with {{first_name}} is missing"]
     return []
 
 
-def check_links(issue_text: str) -> list[str]:
+def check_links(issue: Issue) -> list[str]:
     """Rule 4: exactly one main link. A link is anything starting http:// or https://.
     {{unsubscribe_url}} is a placeholder, not a link."""
-    links = issue_text.count("http://") + issue_text.count("https://")
-    if links != 1:
-        return [f"Expected exactly 1 link, found {links}"]
+    count = len(issue.links)
+    if count != 1:
+        return [f"Expected exactly 1 link, found {count}"]
     return []
 
 
-def check_footer(issue_text: str) -> list[str]:
+def check_footer(issue: Issue) -> list[str]:
     """Rule 5: the last two lines are the footer."""
     lines: list[str] = []
-    for line in issue_text.splitlines():
+    for line in issue.lines:
         if line.strip() != "":
             lines.append(line)
     if (
@@ -62,12 +61,12 @@ def check_footer(issue_text: str) -> list[str]:
     return []
 
 
-def check_issue(issue_text: str) -> list[str]:
+def check_issue(issue: Issue) -> list[str]:
     """Check every rule in docs/email-rules.md. Returns all problems; empty when the issue is fine."""
     problems: list[str] = []
-    problems = problems + check_subject(issue_text)
-    problems = problems + check_preview(issue_text)
-    problems = problems + check_greeting(issue_text)
-    problems = problems + check_links(issue_text)
-    problems = problems + check_footer(issue_text)
+    problems = problems + check_subject(issue)
+    problems = problems + check_preview(issue)
+    problems = problems + check_greeting(issue)
+    problems = problems + check_links(issue)
+    problems = problems + check_footer(issue)
     return problems

@@ -1,10 +1,11 @@
 from mailroom.checks import check_subject
+from mailroom.issue import Issue
 
 REST = "Preview: Your monthly tea box.\n\nHi {{first_name}},\n"
 
 
 def issue_with_subject(subject):
-    return f"Subject: {subject}\n{REST}"
+    return Issue(f"Subject: {subject}\n{REST}")
 
 
 # My first predictions were all OK. After seeing the results and reading docs/email-rules.md,
@@ -38,6 +39,6 @@ def test_subject_of_only_spaces_is_empty():
 
 
 def test_issue_with_no_subject_line_is_missing():
-    problems = check_subject(REST)
+    problems = check_subject(Issue(REST))
     assert len(problems) == 1
     assert "missing" in problems[0]
