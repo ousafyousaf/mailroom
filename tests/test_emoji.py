@@ -3,11 +3,11 @@ from mailroom import check_subject
 EMOJI_SUBJECT = "👍🏽 Thanks for joining"
 
 # Decision: a character is what Python's len() counts.
-# My prediction for len(): 25.
+# My first prediction for len() was 25; changed to 21 by my decision after seeing len().
 
 
 def test_emoji_subject_length_is_what_len_counts():
-    assert len(EMOJI_SUBJECT) == 25
+    assert len(EMOJI_SUBJECT) == 21
 
 
 def test_emoji_subject_over_50_by_len_is_too_long():
