@@ -14,24 +14,24 @@ FOOTER = (
 # 2026-12-02 to follow docs/email-rules.md for the last four cases.
 
 
-def test_issue_01_is_ok():
+def test_issue_01_is_ok() -> None:
     assert check_issue(Issue(GOOD)) == []
 
 
-def test_preview_of_91_characters_is_one_problem():
+def test_preview_of_91_characters_is_one_problem() -> None:
     preview = "Preview: " + "a" * 91
     problems = check_issue(Issue(GOOD.replace(PREVIEW_LINE, preview)))
     assert len(problems) == 1
     assert "Preview is too long" in problems[0]
 
 
-def test_no_first_name_is_one_problem():
+def test_no_first_name_is_one_problem() -> None:
     problems = check_issue(Issue(GOOD.replace("{{first_name}}", "there")))
     assert len(problems) == 1
     assert "first_name" in problems[0]
 
 
-def test_two_links_one_of_them_http_is_one_problem():
+def test_two_links_one_of_them_http_is_one_problem() -> None:
     extra = "\nOr read about it: http://kettlebird.example/about\n"
     text = GOOD.replace("Steep well,", extra + "\nSteep well,")
     problems = check_issue(Issue(text))
@@ -39,7 +39,7 @@ def test_two_links_one_of_them_http_is_one_problem():
     assert "link" in problems[0]
 
 
-def test_no_footer_and_no_greeting_is_two_problems():
+def test_no_footer_and_no_greeting_is_two_problems() -> None:
     text = GOOD.replace(FOOTER, "").replace("Hi {{first_name}},", "Hello,")
     problems = check_issue(Issue(text))
     assert len(problems) == 2
