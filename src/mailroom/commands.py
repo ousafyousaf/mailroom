@@ -159,11 +159,29 @@ def option_value(name: str) -> str | None:
     return None
 
 
+USAGE = """Usage: uv run mailroom <command> [options]
+
+Commands:
+  subscribers [--since-days N] [--run-date YYYY-MM-DD]   count subscribers (per group, or who joined recently)
+  next-send [--run-date YYYY-MM-DD]                      the next send date (first Monday of next month)
+  check <issue file>                                     check an issue against docs/email-rules.md
+  import <csv file> [--run-date YYYY-MM-DD]              check new signups: accepted rows and every problem
+  send <issue file> --dry-run [--run-date YYYY-MM-DD]    write outbox/plan.json, send nothing
+  send <issue file> [--latency S] [--at-once N]          send to every subscriber (practice server only)
+  send-one <issue file> --to <address>                   send one email (practice server only)
+  status <email id>                                      ask the server about one email
+  report [--run-date YYYY-MM-DD]                         how many each group got, and any failures
+  --help                                                 show this help"""
+
+
 def main() -> None:
     if len(sys.argv) < 2:
-        print("Usage: uv run mailroom subscribers [--since-days N] [--run-date YYYY-MM-DD] | next-send [--run-date YYYY-MM-DD] | check <issue file> | import <csv file> [--run-date YYYY-MM-DD] | send <issue file> --dry-run [--run-date YYYY-MM-DD] | send-one <issue file> --to <address> | send <issue file> [--latency S] [--at-once N] | status <email id> | report")
+        print(USAGE)
         sys.exit(1)
     command = sys.argv[1]
+    if command in ["--help", "-h", "help"]:
+        print(USAGE)
+        sys.exit(0)
 
     # The command line is the only place that reads today's date.
     run_date_text = option_value("--run-date")

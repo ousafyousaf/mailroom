@@ -51,3 +51,10 @@ def test_a_missing_file_is_one_sentence_no_traceback_exit_2() -> None:
     assert result.returncode == 2
     assert "Traceback" not in result.stdout + result.stderr
     assert len(result.stdout.strip().splitlines()) == 1
+
+
+def test_help_prints_the_commands_and_exits_with_0() -> None:
+    result = run("--help")
+    assert result.returncode == 0
+    assert "Usage" in result.stdout
+    assert "report" in result.stdout
