@@ -27,6 +27,9 @@ def check_preview(issue: Issue) -> list[str]:
         return ["Preview is empty"]
     if len(preview) > PREVIEW_MAX:
         return [f"Preview is too long: {len(preview)} characters (max {PREVIEW_MAX})"]
+    subject = issue.subject or ""
+    if subject != "" and preview.lower() == subject.lower():
+        return ["Preview repeats the subject"]
     return []
 
 
