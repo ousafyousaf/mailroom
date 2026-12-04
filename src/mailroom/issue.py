@@ -1,4 +1,5 @@
 """The issue: one newsletter issue and what it knows about itself."""
+from mailroom.errors import DataFileError
 
 
 class Issue:
@@ -41,5 +42,9 @@ class Issue:
 
 
 def read_issue(path: str) -> Issue:
-    with open(path, encoding="utf-8") as file:
+    try:
+        file = open(path, encoding="utf-8")
+    except FileNotFoundError:
+        raise DataFileError(f"There is no file called {path}.")
+    with file:
         return Issue(file.read())

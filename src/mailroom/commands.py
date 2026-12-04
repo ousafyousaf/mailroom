@@ -3,8 +3,9 @@ import sys
 from datetime import date
 
 from mailroom.checks import check_issue
+from mailroom.errors import DataFileError
 from mailroom.issue import read_issue
-from mailroom.subscribers import check_rows, count_by_group, count_joined_since, count_total, next_send, read_subscribers
+from mailroom.subscribers import Problem, count_by_group, count_joined_since, count_total, next_send, read_subscribers
 
 
 def run_check(path: str) -> None:
@@ -18,7 +19,7 @@ def run_check(path: str) -> None:
 
 
 def print_subscribers(path: str, run_date: date, since_days: int | None) -> None:
-    subscribers = read_subscribers(path)
+    subscribers, problems = read_subscribers(path)
     if since_days is None:
         print(f"Total: {count_total(subscribers)}")
         for group, count in count_by_group(subscribers).items():
@@ -26,14 +27,24 @@ def print_subscribers(path: str, run_date: date, since_days: int | None) -> None
     else:
         count = count_joined_since(subscribers, run_date, since_days)
         print(f"Joined in the last {since_days} days (up to {run_date}): {count}")
+    exit_if_problems(problems)
+
+
+def exit_if_problems(problems: list[Problem]) -> None:
+    """Print every problem with its row, then exit with 1. Do nothing when there are none."""
+    if len(problems) == 0:
+        return
+    print(f"{len(problems)} problems:")
+    for problem in problems:
+        print(f"  row {problem.row} ({problem.first_name}): {problem.reason}")
+    sys.exit(1)
 
 
 def run_import(path: str, run_date: date) -> None:
-    accepted, rejected = check_rows(path, run_date)
-    for subscriber in accepted:
+    good, problems = read_subscribers(path, run_date)
+    for subscriber in good:
         print(f"accepted: {subscriber.first_name} {subscriber.last_name}")
-    for row in rejected:
-        print(f"rejected: {row.first_name}: {row.reason}")
+    exit_if_problems(problems)
 
 
 def option_value(name: str) -> str | None:
@@ -56,6 +67,15 @@ def main() -> None:
     else:
         run_date = date.fromisoformat(run_date_text)
 
+    try:
+        run_command(command, run_date)
+    except DataFileError as error:
+        # A user's mistake: one plain sentence, no traceback.
+        print(error)
+        sys.exit(2)
+
+
+def run_command(command: str, run_date: date) -> None:
     if command == "subscribers":
         since_days = option_value("--since-days")
         if since_days is not None:

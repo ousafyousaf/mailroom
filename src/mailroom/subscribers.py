@@ -6,6 +6,8 @@ from typing import Literal
 
 from pydantic import BaseModel, EmailStr, Field, ValidationError
 
+from mailroom.errors import DataFileError
+
 GROUPS = ["tea-curious", "gift-buyers", "daily-drinkers"]
 
 
@@ -20,60 +22,68 @@ class Subscriber(BaseModel):
     consent: str = Field(min_length=1)
 
 
+COLUMNS = ["first_name", "last_name", "email", "group", "joined_on", "consent"]
+
+
 @dataclass
-class Rejected:
-    """A row the model did not accept, and why."""
+class Problem:
+    """One thing wrong in one row: its line in the file, its field, and what is wrong."""
 
+    row: int
     first_name: str
-    reason: str
+    field: str
+    message: str
+
+    @property
+    def reason(self) -> str:
+        return f"{self.field}: {self.message}"
 
 
-def reason_from(error: ValidationError) -> str:
-    """One line per wrong field, like 'email: value is not a valid email address'."""
-    parts: list[str] = []
-    for problem in error.errors():
-        field = ".".join(str(name) for name in problem["loc"])
-        parts.append(f"{field}: {problem['msg']}")
-    return "; ".join(parts)
-
-
-def check_own_rules(subscriber: Subscriber, run_date: date) -> list[str]:
+def check_own_rules(subscriber: Subscriber, run_date: date) -> list[tuple[str, str]]:
     """Our own rules check the meaning. They need more than one field on its own,
-    like the run date, so they cannot live inside the model."""
-    problems: list[str] = []
+    like the run date, so they cannot live inside the model. Returns (field, message) pairs."""
+    problems: list[tuple[str, str]] = []
     if not subscriber.email.endswith("@example.com"):
-        problems.append("email: must be at @example.com")
+        problems.append(("email", "must be at @example.com"))
     if subscriber.joined_on > run_date:
-        problems.append(f"joined_on: {subscriber.joined_on} is after the run date {run_date}")
+        problems.append(("joined_on", f"{subscriber.joined_on} is after the run date {run_date}"))
     return problems
 
 
-def check_rows(path: str, run_date: date | None = None) -> tuple[list[Subscriber], list[Rejected]]:
-    """Put every row of the CSV through the model, then our own rules when a run date is given.
-    Returns the accepted and the rejected rows."""
-    accepted: list[Subscriber] = []
-    rejected: list[Rejected] = []
-    with open(path, encoding="utf-8", newline="") as file:
-        for row in csv.DictReader(file):
+def read_subscribers(path: str, run_date: date | None = None) -> tuple[list[Subscriber], list[Problem]]:
+    """Read the CSV: every row goes through the model, then our own rules when a run date is given.
+    Returns the good subscribers and every problem. A missing file or wrong columns stops everything."""
+    good: list[Subscriber] = []
+    problems: list[Problem] = []
+    try:
+        file = open(path, encoding="utf-8", newline="")
+    except FileNotFoundError:
+        raise DataFileError(f"There is no file called {path}.")
+    with file:
+        reader = csv.DictReader(file)
+        if reader.fieldnames != COLUMNS:
+            raise DataFileError(f"{path} has the wrong columns: expected {', '.join(COLUMNS)}.")
+        for line, row in enumerate(reader, start=2):  # line 1 is the header
             try:
                 subscriber = Subscriber.model_validate(row)
             except ValidationError as error:
-                rejected.append(Rejected(row["first_name"], reason_from(error)))
+                for wrong in error.errors():
+                    field = ".".join(str(name) for name in wrong["loc"])
+                    problems.append(Problem(line, row["first_name"], field, wrong["msg"]))
                 continue
-            problems: list[str] = []
+            own: list[tuple[str, str]] = []
             if run_date is not None:
-                problems = check_own_rules(subscriber, run_date)
-            if len(problems) == 0:
-                accepted.append(subscriber)
-            else:
-                rejected.append(Rejected(subscriber.first_name, "; ".join(problems)))
-    return accepted, rejected
+                own = check_own_rules(subscriber, run_date)
+            if len(own) == 0:
+                good.append(subscriber)
+            for field, message in own:
+                problems.append(Problem(line, subscriber.first_name, field, message))
+    return good, problems
 
 
-def read_subscribers(path: str) -> list[Subscriber]:
-    """Read the CSV file and return one Subscriber per row."""
-    accepted, _ = check_rows(path)
-    return accepted
+def check_rows(path: str, run_date: date | None = None) -> tuple[list[Subscriber], list[Problem]]:
+    """The accepted subscribers and the rejected rows (same as read_subscribers)."""
+    return read_subscribers(path, run_date)
 
 
 def count_total(subscribers: list[Subscriber]) -> int:
