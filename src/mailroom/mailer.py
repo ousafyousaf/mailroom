@@ -23,12 +23,17 @@ def settings() -> tuple[str, str]:
     return url, key
 
 
+def recipient_allowed(address: str) -> bool:
+    """The one recipient rule: only made-up addresses at @example.com or @resend.dev."""
+    return any(address.lower().endswith(domain) for domain in ALLOWED_DOMAINS)
+
+
 def check_guards(url: str, to: str) -> None:
     """Guard 1: only localhost. Guard 2: only made-up recipients."""
     host = urlparse(url).hostname
     if host not in ["localhost", "127.0.0.1"]:
         raise SendRefused(f"Refused: {url} is not localhost. Mailroom only sends to the practice server.")
-    if not any(to.endswith(domain) for domain in ALLOWED_DOMAINS):
+    if not recipient_allowed(to):
         raise SendRefused(f"Refused: {to} is not at @example.com or @resend.dev.")
 
 
