@@ -1,0 +1,35 @@
+name: claude-review
+
+# Claude reviews every pull request against REVIEW.md.
+# It only runs once Claude is connected with /install-github-app (which saves a secret).
+# Until then it skips quietly: no cost, and it is NOT a required check.
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+  id-token: write
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    env:
+      HAS_KEY: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' || secrets.ANTHROPIC_API_KEY != '' }}
+    steps:
+      - name: Say why it skips
+        if: env.HAS_KEY != 'true'
+        run: echo "Claude review is not connected yet (run /install-github-app). Skipping."
+      - uses: actions/checkout@v6
+        if: env.HAS_KEY == 'true'
+      - uses: anthropics/claude-code-action@v1
+        if: env.HAS_KEY == 'true'
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: |
+            Review this pull request against REVIEW.md in this repository.
+            Check the rules no test can catch first. For each finding, cite the REVIEW.md rule.
+            Comment on the pull request. Do not change any files.

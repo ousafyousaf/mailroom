@@ -24,6 +24,7 @@
 - A pull request shows its evidence.
 - The checks must pass before a merge.
 - Mailroom sends with httpx, not the resend SDK: our httpx code already has the guards, async sending, plain error messages and our own retry, and the SDK never retries and reads RESEND_API_URL only once, at import.
+- Reviewers read REVIEW.md.
 
 ## How I learn
 
